@@ -3,7 +3,7 @@
 A 14-layer CNN (12 conv + 2 fully connected layers) that classifies brain MRI images into 4 classes : glioma, meningioma, no tumor and pituitary tumor.
 Preprocessing, augmentation, architecture and training settings follow the assignment specification.
 
-- Split : Training folder → train 85% / validation 15% (stratified). Testing folder → test set, used once for the official result (sections 12 and 13 evaluate additional experiments on it afterwards)
+- Split : Training folder → train 85% / validation 15% (stratified). Testing folder → test set, used once for the official result (sections 08 and 09 evaluate additional experiments on it afterwards)
 - Preprocessing : 3 channels, resize to 128 × 128, scale to [0, 1], normalize with the train mean / std
 - Augmentation (train only) : rotation ±15°, horizontal flip, zoom 0.9 ~ 1.1, translation 10%, shear 10°, brightness ±15%, contrast ±15%
 - Model : 4 blocks of 3 × (Conv 3×3 → BN → ReLU) + Max Pool 2×2, then Dropout → FC 256 + BN + ReLU → Dropout → FC 4 + Softmax (6,155,076 parameters)
@@ -15,16 +15,24 @@ Preprocessing, augmentation, architecture and training settings follow the assig
 |---|---|
 | `CV_Assignment_06.ipynb` | Notebook, with all outputs saved |
 
-Running the notebook also writes three checkpoints (about 25 MB each, not in the repository) : `best_model.pt` (official model), `best_model_experiment.pt` (section 12) and `best_model_bn.pt` (section 13).
-The weights of every official epoch are saved to a temporary folder outside the repository for section 13.
+Running the notebook also writes three checkpoints (about 25 MB each, not in the repository) : `best_model.pt` (official model), `best_model_experiment.pt` (section 08) and `best_model_bn.pt` (section 09).
+The weights of every official epoch are saved to a temporary folder outside the repository for section 09.
+
+Sections 01 ~ 06 use the headings of the assignment.
 
 | Section | Content |
 |---|---|
-| 01 ~ 10 | Specification : data, preprocessing, augmentation, model, training, test evaluation (official result) |
-| 11 | Why the test accuracy is lower than the validation accuracy (analysis only, nothing changed) |
-| 12 | Additional experiment after the final evaluation : padded resize, per-image normalization (not part of the official result) |
-| 13 | Why the validation curve jumps (batch normalization statistics), and a fix tested as an additional experiment |
-| 14 | Conclusion |
+| 00 | Setup : imports, settings |
+| 01 | Learning objectives, with the section where each one is covered |
+| 02 | Dataset preparation : 02_1 explore the data, 02_2 split the data, 02_3 preprocess every image |
+| 03 | Data augmentation |
+| 04 | Model architecture (14 layers) : role of each layer, model, output shapes and parameters |
+| 05 | Training settings : loss, optimizer, training loop |
+| 06 | Evaluation (official result) : 06_1 test accuracy, 06_2 precision / recall / F1, 06_3 confusion matrix, 06_4 training and validation curves, 06_5 misclassified test images |
+| 07 | Why the test accuracy is lower than the validation accuracy (analysis only, nothing changed) |
+| 08 | Additional experiment after the final evaluation : padded resize, per-image normalization (not part of the official result) |
+| 09 | Why the validation curve jumps (batch normalization statistics), and a fix tested as an additional experiment |
+| 10 | Conclusion |
 
 ## Dataset
 
@@ -52,7 +60,7 @@ jupyter notebook CV_Assignment_06.ipynb
 ```
 
 The notebook reads `../../archive`, the `archive` folder next to the repository folder (`~/Downloads/archive`).
-If the dataset is somewhere else, change `DATA_DIR` in section 01.
+If the dataset is somewhere else, change `DATA_DIR` in section 00_2.
 The device is chosen automatically : Apple GPU (MPS), then CUDA, then CPU.
 On an Apple M1 (MPS) most epochs take about 40 ~ 50 s; the whole notebook (three trainings of 20 epochs) took about 48 min in the saved run.
 The saved outputs were produced with Python 3.9.6 and PyTorch 2.8.0 (MPS).
@@ -76,7 +84,7 @@ The saved outputs were produced with Python 3.9.6 and PyTorch 2.8.0 (MPS).
 
 No tumor and meningioma are found well. Glioma is often missed (recall 0.27) and is mostly predicted as meningioma or no tumor.
 
-### Why test accuracy (0.68) is lower than validation accuracy (0.94) : section 11
+### Why test accuracy (0.68) is lower than validation accuracy (0.94) : section 07
 
 | Share of 512 × 512 images | glioma | meningioma | no tumor | pituitary |
 |---|---|---|---|---|
@@ -93,7 +101,7 @@ No tumor and meningioma are found well. Glioma is often missed (recall 0.27) and
 - Testing comes mostly from other sources. 66% of the test images are copies of Training images (88 identical files); on the 135 new images the accuracy is only 0.30 (glioma 9 / 80).
 - So the gap comes from the data, not from the implementation or from overfitting. The test accuracy of 0.68 is itself raised by the copies.
 
-### Additional experiment : section 12
+### Additional experiment : section 08
 
 Done after the final evaluation, so its test result is not an unbiased estimate and the official result stays the one above.
 Changes, all within the specification : aspect-preserving resize (pad to square), per-image normalization, Gaussian noise instead of brightness / contrast. Model and training settings unchanged.
@@ -108,7 +116,7 @@ Changes, all within the specification : aspect-preserving resize (pad to square)
 The experiment did not help. The val loss jumped early, the lr was reduced already after epoch 4, and the model learned less (train accuracy 0.86).
 On new-source images it is only 4 images better. The Training folder has no glioma image from another source, so preprocessing alone cannot fix the problem.
 
-### Why the validation curve jumps : section 13
+### Why the validation curve jumps : section 09
 
 While the lr is 0.001 the validation loss jumps (2.05 at epoch 6) although the train loss falls smoothly.
 The weights of every official epoch were evaluated again with the batch normalization statistics recomputed on the train images :
@@ -134,7 +142,7 @@ The weights of every official epoch were evaluated again with the batch normaliz
 | Test macro F1 | 0.6412 | 0.6621 |
 
 The validation curve becomes smooth. The test gain comes mostly from images that are copies of Training images; on new-source images it hardly changes, and glioma recall falls (0.20 vs 0.27).
-Like section 12, this experiment was made after the test set had been used, so the official result stays 0.6777.
+Like section 08, this experiment was made after the test set had been used, so the official result stays 0.6777.
 
 ### Reproducibility
 
