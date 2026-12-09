@@ -3,7 +3,7 @@
 A 14-layer CNN (12 conv + 2 fully connected layers) that classifies brain MRI images into 4 classes : glioma, meningioma, no tumor and pituitary tumor.
 Preprocessing, augmentation, architecture and training settings follow the assignment specification.
 
-- Split : Training folder → train 85% / validation 15% (stratified). Testing folder → test set, used once for the official result (sections 08 and 09 evaluate additional experiments on it afterwards)
+- Split : Training folder → train 85% / validation 15% (stratified). Testing folder → test set, used only once, for the official result (sections 08 and 09 use the train and validation sets only)
 - Preprocessing : 3 channels, resize to 128 × 128, scale to [0, 1], normalize with the train mean / std
 - Augmentation (train only) : rotation ±15°, horizontal flip, zoom 0.9 ~ 1.1, translation 10%, shear 10°, brightness ±15%, contrast ±15%
 - Model : 4 blocks of 3 × (Conv 3×3 → BN → ReLU) + Max Pool 2×2, then Dropout → FC 256 + BN + ReLU → Dropout → FC 4 + Softmax (6,155,076 parameters)
@@ -13,7 +13,7 @@ Preprocessing, augmentation, architecture and training settings follow the assig
 
 | Path | Content |
 |---|---|
-| `CV_Assignment_06.ipynb` | Notebook, with all outputs saved |
+| `CV_Assignment_2022112455_안윤지.ipynb` | Notebook, with all outputs saved |
 
 Running the notebook also writes three checkpoints (about 25 MB each, not in the repository) : `best_model.pt` (official model), `best_model_experiment.pt` (section 08) and `best_model_bn.pt` (section 09).
 The weights of every official epoch are saved to a temporary folder outside the repository for section 09.
@@ -30,8 +30,8 @@ Sections 01 ~ 06 use the headings of the assignment.
 | 05 | Training settings : loss, optimizer, training loop |
 | 06 | Evaluation (official result) : 06_1 test accuracy, 06_2 precision / recall / F1, 06_3 confusion matrix, 06_4 training and validation curves, 06_5 misclassified test images |
 | 07 | Why the test accuracy is lower than the validation accuracy (analysis only, nothing changed) |
-| 08 | Additional experiment after the final evaluation : padded resize, per-image normalization (not part of the official result) |
-| 09 | Why the validation curve jumps (batch normalization statistics), and a fix tested as an additional experiment |
+| 08 | Additional experiment after the final evaluation : padded resize, per-image normalization, compared on the validation set (not part of the official result) |
+| 09 | Why the validation curve jumps (batch normalization statistics), and a fix tested on the validation set |
 | 10 | Conclusion |
 
 ## Dataset
@@ -56,7 +56,7 @@ After the 85 / 15 split : train 2439, validation 431, test 394.
 ```bash
 pip install torch torchvision numpy pandas matplotlib scikit-learn pillow jupyter
 cd Assignment06
-jupyter notebook CV_Assignment_06.ipynb
+jupyter notebook CV_Assignment_2022112455_안윤지.ipynb
 ```
 
 The notebook reads `../../archive`, the `archive` folder next to the repository folder (`~/Downloads/archive`).
@@ -103,18 +103,16 @@ No tumor and meningioma are found well. Glioma is often missed (recall 0.27) and
 
 ### Additional experiment : section 08
 
-Done after the final evaluation, so its test result is not an unbiased estimate and the official result stays the one above.
+Done after the final evaluation and not part of the official result. It uses the train and validation sets only : the test set is not used again.
 Changes, all within the specification : aspect-preserving resize (pad to square), per-image normalization, Gaussian noise instead of brightness / contrast. Model and training settings unchanged.
 
 | | Official | Experiment |
 |---|---|---|
-| Val accuracy (checkpoint) | 0.9443 (epoch 17) | 0.8631 (epoch 19) |
-| Test accuracy | **0.6777** | 0.5406 |
-| Test accuracy, new sources only | 0.304 | 0.333 |
-| Test macro F1 | **0.6412** | 0.5178 |
+| Val accuracy (checkpoint) | **0.9443** (epoch 17) | 0.8631 (epoch 19) |
+| Train accuracy (last epoch) | 0.9303 | 0.8635 |
 
-The experiment did not help. The val loss jumped early, the lr was reduced already after epoch 4, and the model learned less (train accuracy 0.86).
-On new-source images it is only 4 images better. The Training folder has no glioma image from another source, so preprocessing alone cannot fix the problem.
+The validation accuracy is lower, so the experiment is not adopted. The val loss jumped early, the lr was reduced already after epoch 4, and the model learned less.
+The Training folder has no glioma image from another source, so preprocessing alone cannot fix the problem.
 
 ### Why the validation curve jumps : section 09
 
@@ -137,12 +135,8 @@ The weights of every official epoch were evaluated again with the batch normaliz
 | Highest val loss after epoch 1 | 2.0452 | **0.6999** |
 | lr reductions | 1 (after epoch 13) | 0 |
 | Val accuracy (checkpoint, epoch 17) | 0.9443 | 0.9513 |
-| Test accuracy | 0.6777 | 0.7081 |
-| Test accuracy, new sources only | 0.304 | 0.319 |
-| Test macro F1 | 0.6412 | 0.6621 |
 
-The validation curve becomes smooth. The test gain comes mostly from images that are copies of Training images; on new-source images it hardly changes, and glioma recall falls (0.20 vs 0.27).
-Like section 08, this experiment was made after the test set had been used, so the official result stays 0.6777.
+The validation curve becomes smooth. Like section 08, this experiment uses the train and validation sets only, and the step is not in the specification, so the official result stays 0.6777.
 
 ### Reproducibility
 
